@@ -1,0 +1,1221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Asset Studio | Extractor, Catalog & Converter</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+        .header h1 { font-size: 2.5em; margin-bottom: 10px; }
+        .nav-buttons {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            margin-top: 15px;
+            flex-wrap: wrap;
+        }
+        .nav-buttons button {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 8px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.2s;
+            background: rgba(255,255,255,0.2);
+            color: white;
+        }
+        .nav-buttons button:hover { background: rgba(255,255,255,0.4); }
+        .nav-buttons button.active { background: white; color: #667eea; }
+        .search-section { padding: 30px; background: #f8f9fa; border-bottom: 1px solid #e9ecef; }
+        .search-box { display: flex; gap: 15px; max-width: 600px; margin: 0 auto; }
+        .search-box input { flex: 1; padding: 15px; font-size: 16px; border: 2px solid #dee2e6; border-radius: 10px; }
+        .search-box input:focus { outline: none; border-color: #667eea; box-shadow: 0 0 0 3px rgba(102,126,234,0.1); }
+        .search-box button { padding: 15px 30px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; border: none; border-radius: 10px; font-size: 16px; font-weight: bold; cursor: pointer; transition: transform 0.2s; }
+        .search-box button:hover { transform: translateY(-2px); }
+        .search-box button:disabled { opacity: 0.6; cursor: not-allowed; }
+        .progress-section { padding: 20px 30px; background: white; display: none; }
+        .progress-bar-container { background: #e9ecef; border-radius: 10px; overflow: hidden; height: 30px; }
+        .progress-bar { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); height: 100%; transition: width 0.3s; display: flex; align-items: center; justify-content: center; color: white; font-size: 12px; font-weight: bold; }
+        .status-message { margin-top: 10px; text-align: center; color: #6c757d; }
+        .filters-section { padding: 20px 30px; background: #f8f9fa; border-bottom: 1px solid #e9ecef; display: none; }
+        .filters { display: flex; gap: 15px; flex-wrap: wrap; align-items: center; }
+        .filter-group { display: flex; align-items: center; gap: 8px; }
+        .filter-group label { font-weight: bold; color: #495057; }
+        .filter-group select, .filter-group input { padding: 8px 12px; border: 1px solid #dee2e6; border-radius: 6px; font-size: 14px; }
+        .stats { margin-left: auto; font-size: 14px; color: #6c757d; }
+        .files-section { padding: 30px; display: none; }
+        .files-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 15px; }
+        .selection-controls { display: flex; gap: 10px; flex-wrap: wrap; }
+        .btn { padding: 10px 20px; border: none; border-radius: 8px; cursor: pointer; font-size: 14px; font-weight: bold; transition: all 0.2s; }
+        .btn-primary { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; }
+        .btn-secondary { background: #6c757d; color: white; }
+        .btn-success { background: #28a745; color: white; }
+        .btn-danger { background: #dc3545; color: white; }
+        .btn-sm { padding: 5px 12px; font-size: 12px; }
+        .btn:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
+        .btn:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
+        .files-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 20px; max-height: 500px; overflow-y: auto; padding: 10px; }
+        .file-card { border: 2px solid #e9ecef; border-radius: 12px; padding: 15px; transition: all 0.3s; cursor: pointer; position: relative; }
+        .file-card:hover { border-color: #667eea; transform: translateY(-2px); box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
+        .file-card.selected { border-color: #28a745; background: #f0fff4; }
+        .file-checkbox { position: absolute; top: 10px; right: 10px; width: 20px; height: 20px; cursor: pointer; }
+        .file-icon { font-size: 48px; text-align: center; margin-bottom: 10px; }
+        .file-name { font-size: 14px; font-weight: bold; text-align: center; margin-bottom: 8px; word-break: break-all; }
+        .file-info { font-size: 11px; color: #6c757d; text-align: center; }
+        .file-actions { margin-top: 10px; display: flex; gap: 5px; justify-content: center; flex-wrap: wrap; }
+        .download-progress { margin-top: 20px; padding: 20px; background: #f8f9fa; border-radius: 10px; display: none; animation: slideUp 0.3s ease-out; }
+        @keyframes slideUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+        .download-bar-container { background: #e9ecef; border-radius: 8px; overflow: hidden; height: 40px; margin: 15px 0; }
+        .download-fill { background: linear-gradient(135deg, #28a745 0%, #20c997 100%); height: 100%; transition: width 0.3s ease-out; display: flex; align-items: center; justify-content: center; color: white; font-size: 14px; font-weight: bold; }
+        .download-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; margin: 15px 0; }
+        .stat-card { text-align: center; padding: 12px; background: white; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+        .stat-label { font-size: 11px; color: #6c757d; margin-bottom: 5px; text-transform: uppercase; letter-spacing: 0.5px; }
+        .stat-value { font-size: 20px; font-weight: bold; color: #495057; }
+        .stat-unit { font-size: 11px; color: #6c757d; }
+        .current-file { margin-top: 15px; padding: 12px; background: white; border-radius: 8px; font-size: 13px; }
+        .file-progress-bar { background: #e9ecef; border-radius: 4px; overflow: hidden; height: 6px; margin-top: 8px; }
+        .file-progress-fill { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); height: 100%; transition: width 0.2s ease-out; }
+        .alert { padding: 12px 20px; border-radius: 8px; margin-bottom: 20px; animation: slideDown 0.3s ease-out; position: relative; }
+        @keyframes slideDown { from { opacity: 0; transform: translateY(-20px); } to { opacity: 1; transform: translateY(0); } }
+        .alert-error { background: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; }
+        .alert-success { background: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
+        .alert-info { background: #d1ecf1; color: #0c5460; border: 1px solid #bee5eb; }
+        .alert-warning { background: #fff3cd; color: #856404; border: 1px solid #ffeeba; }
+        .alert-close { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); background: none; border: none; font-size: 20px; cursor: pointer; color: inherit; opacity: 0.5; }
+        .alert-close:hover { opacity: 1; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        .spinner { display: inline-block; width: 20px; height: 20px; border: 3px solid rgba(255,255,255,.3); border-radius: 50%; border-top-color: white; animation: spin 1s ease-in-out infinite; }
+        .empty-state { text-align: center; padding: 60px 20px; color: #6c757d; }
+        .empty-state .icon { font-size: 64px; margin-bottom: 20px; }
+        .empty-state h3 { margin-bottom: 10px; color: #495057; }
+        .converter-section { padding: 30px; background: #f8f9fa; border-bottom: 1px solid #e9ecef; display: none; }
+        .converter-section .drop-zone {
+            border: 2px dashed #dee2e6;
+            border-radius: 10px;
+            padding: 30px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        .converter-section .drop-zone:hover, .converter-section .drop-zone.drag-over {
+            border-color: #667eea;
+            background: #f0f3ff;
+        }
+        .catalog-section { padding: 30px; display: none; }
+        .catalog-section table { width:100%; border-collapse:collapse; }
+        .catalog-section th { background:#f8f9fa; padding:10px; text-align:left; }
+        .catalog-section td { padding:10px; border-bottom:1px solid #e9ecef; }
+        .catalog-section tr:hover { background:#f8f9fa; }
+        #catalogProductDetail { margin-top:30px; border-top:2px solid #e9ecef; padding-top:20px; display:none; }
+        #diffResult { margin-top:20px; padding:15px; background:#f8f9fa; border-radius:8px; display:none; }
+        .diff-added { color:#28a745; }
+        .diff-removed { color:#dc3545; }
+        .diff-common { color:#6c757d; }
+        @media (max-width: 768px) {
+            .search-box { flex-direction: column; }
+            .files-grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+            .filters { flex-direction: column; align-items: stretch; }
+            .stats { margin-left: 0; text-align: center; }
+            .selection-controls { width: 100%; justify-content: center; }
+            .btn { flex: 1; font-size: 12px; padding: 8px 12px; }
+            .download-stats { grid-template-columns: 1fr 1fr; }
+            .catalog-section table { font-size: 12px; }
+            .catalog-section th, .catalog-section td { padding: 6px; }
+        }
+
+        /* Refined dark interface */
+        :root {
+            color-scheme: dark;
+            --bg: #0b1017;
+            --surface: #121a24;
+            --surface-raised: #182331;
+            --surface-hover: #202d3d;
+            --border: #2a394a;
+            --text: #e7edf5;
+            --muted: #98a8bb;
+            --accent: #53d6c5;
+            --accent-strong: #28b9aa;
+        }
+        body {
+            background: radial-gradient(ellipse at top, #172536 0%, var(--bg) 58%);
+            color: var(--text);
+            padding: 28px;
+            line-height: 1.5;
+        }
+        .container {
+            max-width: 1480px;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            box-shadow: 0 24px 80px rgba(0,0,0,.38);
+        }
+        .header {
+            background: linear-gradient(120deg, #152432, #182b39 65%, #173b40);
+            border-bottom: 1px solid #31505a;
+            padding: 34px 30px 26px;
+            text-align: left;
+        }
+        .header h1 { font-size: clamp(1.8rem, 3vw, 2.4rem); letter-spacing: -.045em; margin-bottom: 5px; }
+        .header p { color: #a9bfca; }
+        .nav-buttons { justify-content: flex-start; margin-top: 24px; }
+        .nav-buttons button {
+            background: transparent; color: #b7c7d5; border: 1px solid #3a4b5a;
+            border-radius: 8px; padding: 10px 16px; font-weight: 600;
+        }
+        .nav-buttons button:hover { background: rgba(255,255,255,.06); }
+        .nav-buttons button.active { background: var(--accent); color: #08201f; border-color: var(--accent); }
+        .search-section, .filters-section, .converter-section { background: var(--surface); border-color: var(--border); }
+        .progress-section, .files-section, .catalog-section { background: var(--surface); }
+        .search-section, .filters-section, .converter-section, .files-section, .catalog-section { padding: 28px; }
+        input, select, textarea {
+            background: #0d141d !important; color: var(--text) !important;
+            border: 1px solid var(--border) !important; border-radius: 8px !important;
+        }
+        input::placeholder, textarea::placeholder { color: #718398; }
+        input:focus, select:focus, textarea:focus { outline: none; border-color: var(--accent) !important; box-shadow: 0 0 0 3px rgba(83,214,197,.12) !important; }
+        .search-box input { padding: 14px 16px; }
+        .search-box button, .btn-primary {
+            background: var(--accent-strong); color: #071c1b; border: 1px solid var(--accent-strong);
+        }
+        .search-box button:hover, .btn-primary:hover { background: var(--accent); }
+        .btn { border-radius: 7px; font-weight: 600; }
+        .btn-secondary { background: #293747; color: var(--text); border: 1px solid #3b4c5e; }
+        .btn-success { background: #176e5b; color: #e7fff8; }
+        .btn-danger { background: #8d3944; color: #fff0f1; }
+        .btn-secondary:hover, .btn-success:hover, .btn-danger:hover { filter: brightness(1.12); }
+        .filter-group label, .files-header h2, .catalog-section h2 { color: var(--text); }
+        .stats, .status-message, .file-info, .stat-label, .stat-unit { color: var(--muted); }
+        .files-grid { gap: 14px; }
+        .file-card { background: var(--surface-raised); border: 1px solid var(--border); border-radius: 10px; }
+        .file-card:hover { border-color: var(--accent); background: var(--surface-hover); box-shadow: 0 8px 24px rgba(0,0,0,.2); }
+        .file-card.selected { border-color: var(--accent); background: #15332f; }
+        .file-name, .stat-value, .empty-state h3 { color: var(--text); }
+        .empty-state { color: var(--muted); }
+        .progress-bar-container, .download-bar-container, .file-progress-bar { background: #263444; }
+        .progress-bar, .file-progress-fill { background: var(--accent-strong); color: #071c1b; }
+        .download-fill { background: linear-gradient(90deg, #218f7e, #53d6c5); color: #061d1b; }
+        .download-progress, #diffResult { background: var(--surface-raised) !important; border: 1px solid var(--border); }
+        .stat-card, .current-file { background: #0e1620 !important; border: 1px solid var(--border); box-shadow: none; color: var(--text); }
+        .catalog-section table { color: var(--text); }
+        .catalog-section th { background: #1b2937; color: #dce8f2; }
+        .catalog-section td { border-color: var(--border); }
+        .catalog-section tr:hover { background: #1a2633; }
+        #catalogProductDetail { border-color: var(--border); }
+        .converter-section .drop-zone { border-color: #3b4d60; background: #101923; }
+        .converter-section .drop-zone:hover, .converter-section .drop-zone.drag-over { border-color: var(--accent); background: #142c2e; }
+        .alert-error { background: #3a2028; color: #ffb9c1; border-color: #713744; }
+        .alert-success { background: #15352f; color: #a8f0dc; border-color: #286a5b; }
+        .alert-info { background: #162d3a; color: #b5e7f5; border-color: #2c596c; }
+        .alert-warning { background: #3a3020; color: #f6d99b; border-color: #6a542b; }
+        #downloadCompleteMessage { background: #15352f !important; color: #a8f0dc !important; }
+        button { transition: background .18s ease, border-color .18s ease, transform .18s ease; }
+        button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+        @media (max-width: 768px) {
+            body { padding: 10px; }
+            .header { padding: 24px 20px 20px; }
+            .search-section, .filters-section, .converter-section, .files-section, .catalog-section { padding: 20px; }
+            .nav-buttons { justify-content: stretch; }
+            .nav-buttons button { flex: 1; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>Asset Studio</h1>
+            <p>Extract files, manage asset revisions, and convert 3D models</p>
+            <div class="nav-buttons">
+                <button id="extractTab" class="active">📦 Extract</button>
+                <button id="catalogTab">📚 Catalog & Revisions</button>
+                <button id="converterTab">🔄 Converter</button>
+            </div>
+        </div>
+
+        <!-- EXTRACT SECTION -->
+        <div id="extractSection">
+            <div class="search-section">
+                <div class="search-box">
+                    <input type="text" id="productId" placeholder="Enter Product ID (e.g., 123456789)" />
+                    <button id="searchBtn">🔍 Extract Product</button>
+                </div>
+            </div>
+            <div id="progressSection" class="progress-section">
+                <div class="progress-bar-container">
+                    <div id="progressBar" class="progress-bar" style="width: 0%">0%</div>
+                </div>
+                <div id="statusMessage" class="status-message"></div>
+            </div>
+            <div id="filtersSection" class="filters-section">
+                <div class="filters">
+                    <div class="filter-group">
+                        <label>🔍 Search:</label>
+                        <input type="text" id="searchFiles" placeholder="Filter files..." />
+                    </div>
+                    <div class="filter-group">
+                        <label>📁 Type:</label>
+                        <select id="fileType">
+                            <option value="all">All Files</option>
+                            <option value="image">Images Only</option>
+                            <option value="model">Models Only</option>
+                        </select>
+                    </div>
+                    <div class="filter-group">
+                        <label>📊 Sort:</label>
+                        <select id="sortBy">
+                            <option value="name">By Name</option>
+                            <option value="size">By Size</option>
+                        </select>
+                    </div>
+                    <div class="stats" id="fileStats"></div>
+                </div>
+            </div>
+            <div id="filesSection" class="files-section">
+                <div class="files-header">
+                    <h2>📦 Product Files</h2>
+                    <div class="selection-controls">
+                        <button id="selectAllBtn" class="btn btn-secondary">✅ Select All</button>
+                        <button id="deselectAllBtn" class="btn btn-secondary">❌ Deselect All</button>
+                        <button id="downloadSelectedBtn" class="btn btn-primary">⬇️ Download Selected</button>
+                        <button id="downloadZipBtn" class="btn btn-success">📦 Download as ZIP</button>
+                    </div>
+                </div>
+                <div id="filesGrid" class="files-grid"></div>
+                <div id="downloadProgress" class="download-progress">
+                    <h3 style="margin-bottom: 10px;">📥 Download in Progress</h3>
+                    <div class="download-bar-container">
+                        <div id="downloadFill" class="download-fill" style="width: 0%">0%</div>
+                    </div>
+                    <div class="download-stats">
+                        <div class="stat-card"><div class="stat-label">Download Speed</div><div class="stat-value" id="downloadSpeed">0 B/s</div></div>
+                        <div class="stat-card"><div class="stat-label">Time Remaining</div><div class="stat-value" id="downloadETA">Calculating...</div></div>
+                        <div class="stat-card"><div class="stat-label">Downloaded</div><div class="stat-value" id="downloadedSize">0 MB</div><div class="stat-unit">of <span id="totalSize">0 MB</span></div></div>
+                        <div class="stat-card"><div class="stat-label">Files Progress</div><div class="stat-value" id="fileProgress">0</div><div class="stat-unit">of <span id="totalFiles">0</span></div></div>
+                    </div>
+                    <div class="current-file">
+                        <strong>📄 Current file:</strong> <span id="currentFileName">Starting download...</span>
+                        <div id="currentFileProgressContainer" style="margin-top: 8px;">
+                            <div class="file-progress-bar"><div id="currentFileProgressFill" class="file-progress-fill" style="width: 0%"></div></div>
+                            <div style="font-size: 11px; margin-top: 4px;" id="currentFilePercent">0%</div>
+                        </div>
+                    </div>
+                    <div id="downloadCompleteMessage" style="display: none; text-align: center; margin-top: 15px; padding: 10px; background: #d4edda; border-radius: 8px; color: #155724;">
+                        ✓ Download completed successfully! Your files have been saved.
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- CATALOG & REVISIONS SECTION -->
+        <div id="catalogSection" class="catalog-section">
+            <h2>📚 Product Catalog & Revision History</h2>
+            <div id="catalogStats" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(150px,1fr)); gap:15px; margin-bottom:20px;"></div>
+            <div style="display:flex; gap:15px; margin-bottom:20px; flex-wrap:wrap;">
+                <input type="text" id="catalogSearch" placeholder="Search products..." style="flex:1; min-width:200px; padding:10px; border:1px solid #dee2e6; border-radius:6px;">
+                <button id="catalogSearchBtn" class="btn btn-primary">Search</button>
+                <button id="catalogRefreshBtn" class="btn btn-secondary">Refresh</button>
+            </div>
+            <div style="overflow-x:auto;">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Product ID</th>
+                            <th>Name</th>
+                            <th>Last Extracted</th>
+                            <th>Revisions</th>
+                            <th>Total Files</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="catalogTableBody"></tbody>
+                </table>
+            </div>
+            <div style="margin-top:15px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap;">
+                <span id="catalogPageInfo"></span>
+                <div>
+                    <button id="catalogPrevBtn" class="btn btn-secondary btn-sm">Prev</button>
+                    <button id="catalogNextBtn" class="btn btn-secondary btn-sm">Next</button>
+                </div>
+            </div>
+            <!-- Product detail with revisions -->
+            <div id="catalogProductDetail">
+                <h3 id="detailProductTitle"></h3>
+                <div style="display:flex; gap:15px; flex-wrap:wrap; margin-bottom:15px;">
+                    <select id="detailRevisionSelect">
+                        <option value="">Select revision</option>
+                    </select>
+                    <select id="detailCompareSelect" style="display:none;">
+                        <option value="">Compare with...</option>
+                    </select>
+                    <button id="detailCompareBtn" class="btn btn-secondary" style="display:none;">Compare</button>
+                    <button id="detailDownloadZip" class="btn btn-success">📦 Download ZIP</button>
+                    <button id="detailClose" class="btn btn-secondary">Close</button>
+                </div>
+                <div id="detailFilesGrid" class="files-grid"></div>
+                <div id="diffResult">
+                    <h4 id="diffTitle"></h4>
+                    <div id="diffContent"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- CONVERTER SECTION -->
+        <div id="converterSection" class="converter-section">
+            <h2>🔄 Convert .XMF to .FBX</h2>
+            <p>Upload an <code>.xmf</code> file to convert it to <code>.fbx</code> using Assimp.</p>
+            <div class="drop-zone" id="dropZone">
+                <p>📤 Drag & drop your .xmf file here, or click to browse</p>
+                <input type="file" id="xmfFile" accept=".xmf" />
+            </div>
+            <div style="margin-top:15px; display:flex; gap:15px; flex-wrap:wrap; align-items:center;">
+                <button id="convertBtn" class="btn btn-primary">⬇️ Convert & Download</button>
+                <span id="convertStatus" style="color:#6c757d;"></span>
+            </div>
+            <div id="convertProgress" style="margin-top:15px; display:none;">
+                <div class="progress-bar-container" style="height:20px;">
+                    <div id="convertBar" class="progress-bar" style="width:0%">0%</div>
+                </div>
+            </div>
+            <div id="convertResult" style="margin-top:15px;"></div>
+        </div>
+    </div>
+
+    <script>
+        // ========== EXTRACTOR LOGIC (same as before, with minimal changes) ==========
+        let currentSessionId = null, currentProductId = null, currentFiles = [], selectedFiles = new Set();
+        let statusCheckInterval = null, downloadCheckInterval = null, isDownloading = false;
+
+        const searchBtn = document.getElementById('searchBtn');
+        const productIdInput = document.getElementById('productId');
+
+        // Tab switching
+        document.getElementById('extractTab').addEventListener('click', function() {
+            document.getElementById('extractSection').style.display = 'block';
+            document.getElementById('catalogSection').style.display = 'none';
+            document.getElementById('converterSection').style.display = 'none';
+            this.classList.add('active');
+            document.getElementById('catalogTab').classList.remove('active');
+            document.getElementById('converterTab').classList.remove('active');
+        });
+        document.getElementById('catalogTab').addEventListener('click', function() {
+            document.getElementById('extractSection').style.display = 'none';
+            document.getElementById('catalogSection').style.display = 'block';
+            document.getElementById('converterSection').style.display = 'none';
+            this.classList.add('active');
+            document.getElementById('extractTab').classList.remove('active');
+            document.getElementById('converterTab').classList.remove('active');
+            loadCatalogStats();
+            loadCatalogProducts();
+        });
+        document.getElementById('converterTab').addEventListener('click', function() {
+            document.getElementById('extractSection').style.display = 'none';
+            document.getElementById('catalogSection').style.display = 'none';
+            document.getElementById('converterSection').style.display = 'block';
+            this.classList.add('active');
+            document.getElementById('extractTab').classList.remove('active');
+            document.getElementById('catalogTab').classList.remove('active');
+        });
+
+        searchBtn.addEventListener('click', async () => {
+            const productId = productIdInput.value.trim();
+            if (!productId || !/^\d+$/.test(productId)) { showAlert('Please enter a valid numeric Product ID', 'error'); return; }
+            await startExtraction(productId);
+        });
+
+        async function startExtraction(productId) {
+            try {
+                searchBtn.disabled = true;
+                searchBtn.innerHTML = '<div class="spinner"></div> Extracting...';
+                showProgressSection();
+                updateProgress(0, 'Starting extraction...');
+                const response = await fetch('/search', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ product_id: productId })
+                });
+                const data = await response.json();
+                if (data.error) throw new Error(data.error);
+                currentSessionId = data.session_id;
+                currentProductId = productId;
+                if (statusCheckInterval) clearInterval(statusCheckInterval);
+                statusCheckInterval = setInterval(() => checkStatus(), 1000);
+            } catch (error) {
+                showAlert(error.message, 'error');
+                searchBtn.disabled = false;
+                searchBtn.innerHTML = '🔍 Extract Product';
+                hideProgressSection();
+            }
+        }
+
+        async function checkStatus() {
+            if (!currentSessionId) return;
+            try {
+                const response = await fetch(`/status/${currentSessionId}`);
+                const data = await response.json();
+                if (data.progress) updateProgress(data.progress, data.message || 'Processing...');
+                if (data.status === 'success') {
+                    clearInterval(statusCheckInterval);
+                    await loadFiles();
+                    searchBtn.disabled = false;
+                    searchBtn.innerHTML = '🔍 Extract Product';
+                    updateProgress(100, 'Extraction complete!');
+                    setTimeout(() => hideProgressSection(), 2000);
+                } else if (data.status === 'error') {
+                    clearInterval(statusCheckInterval);
+                    showAlert(data.error || 'Extraction failed', 'error');
+                    searchBtn.disabled = false;
+                    searchBtn.innerHTML = '🔍 Extract Product';
+                    hideProgressSection();
+                }
+            } catch (error) { console.error('Status check failed:', error); }
+        }
+
+        async function loadFiles() {
+            try {
+                const response = await fetch(`/files/${currentSessionId}`);
+                const data = await response.json();
+                if (data.error) throw new Error(data.error);
+                currentFiles = data.files;
+                selectedFiles.clear();
+                renderFiles(currentFiles);
+                document.getElementById('filtersSection').style.display = 'block';
+                document.getElementById('filesSection').style.display = 'block';
+                updateFileStats();
+                setupFilters();
+                if (data.total_size) document.getElementById('totalSize').textContent = data.total_size;
+            } catch (error) { showAlert(error.message, 'error'); }
+        }
+
+        function renderFiles(files) {
+            const grid = document.getElementById('filesGrid');
+            if (files.length === 0) {
+                grid.innerHTML = `<div class="empty-state" style="grid-column: 1 / -1;"><div class="icon">📭</div><h3>No files found</h3><p>Try adjusting your filters or search terms</p></div>`;
+                return;
+            }
+            grid.innerHTML = files.map(file => {
+                let html = `
+                    <div class="file-card ${selectedFiles.has(file.name) ? 'selected' : ''}" data-filename="${file.name.replace(/"/g, '&quot;')}">
+                        <input type="checkbox" class="file-checkbox" ${selectedFiles.has(file.name) ? 'checked' : ''}
+                               onchange="toggleFileSelection('${file.name.replace(/'/g, "\\'").replace(/"/g, '&quot;')}')">
+                        <div class="file-icon">${file.is_image ? '🖼️' : (file.is_model ? '🎨' : '📄')}</div>
+                        <div class="file-name" title="${file.name}">${file.name.substring(0, 30)}${file.name.length > 30 ? '...' : ''}</div>
+                        <div class="file-info">${file.size_formatted || 'Unknown size'}</div>
+                        <div class="file-actions">
+                `;
+                if (file.name.endsWith('.xmf')) {
+                    html += `<button class="btn btn-primary btn-sm convert-xmf-btn" data-file="${file.name}">🔄 Convert to FBX</button>`;
+                }
+                html += `</div></div>`;
+                return html;
+            }).join('');
+
+            document.querySelectorAll('.file-card').forEach(card => {
+                card.addEventListener('click', function(e) {
+                    if (e.target.type === 'checkbox' || e.target.tagName === 'BUTTON') return;
+                    const filename = this.dataset.filename;
+                    toggleFileSelection(filename);
+                });
+            });
+
+            document.querySelectorAll('.convert-xmf-btn').forEach(btn => {
+                btn.addEventListener('click', async function(e) {
+                    e.stopPropagation();
+                    const filename = this.dataset.file;
+                    if (!currentProductId) return;
+                    try {
+                        showAlert('Converting ' + filename + '...', 'info');
+                        const response = await fetch(`/convert-file/${currentProductId}/${encodeURIComponent(filename)}`);
+                        if (!response.ok) {
+                            const err = await response.json();
+                            throw new Error(err.error || 'Conversion failed');
+                        }
+                        const blob = await response.blob();
+                        const url = window.URL.createObjectURL(blob);
+                        const a = document.createElement('a');
+                        a.href = url;
+                        a.download = filename.replace('.xmf', '.fbx');
+                        document.body.appendChild(a);
+                        a.click();
+                        document.body.removeChild(a);
+                        window.URL.revokeObjectURL(url);
+                        showAlert('Conversion complete!', 'success');
+                    } catch (error) {
+                        showAlert('Conversion failed: ' + error.message, 'error');
+                    }
+                });
+            });
+        }
+
+        function toggleFileSelection(filename) {
+            if (selectedFiles.has(filename)) selectedFiles.delete(filename);
+            else selectedFiles.add(filename);
+            const card = document.querySelector(`.file-card[data-filename="${filename}"]`);
+            if (card) {
+                const checkbox = card.querySelector('.file-checkbox');
+                if (selectedFiles.has(filename)) { card.classList.add('selected'); checkbox.checked = true; }
+                else { card.classList.remove('selected'); checkbox.checked = false; }
+            }
+            updateFileStats();
+        }
+
+        function updateFileStats() {
+            const stats = document.getElementById('fileStats');
+            const totalFiles = currentFiles.length, selectedCount = selectedFiles.size;
+            const imageCount = currentFiles.filter(f => f.is_image).length;
+            const modelCount = currentFiles.filter(f => f.is_model).length;
+            stats.innerHTML = `📊 ${totalFiles} files (${imageCount} images, ${modelCount} models) | ✅ ${selectedCount} selected`;
+        }
+
+        function setupFilters() {
+            const searchInput = document.getElementById('searchFiles');
+            const fileType = document.getElementById('fileType');
+            const sortBy = document.getElementById('sortBy');
+            const applyFilters = () => {
+                let filtered = [...currentFiles];
+                const searchTerm = searchInput.value.toLowerCase();
+                if (searchTerm) filtered = filtered.filter(f => f.name.toLowerCase().includes(searchTerm));
+                const type = fileType.value;
+                if (type === 'image') filtered = filtered.filter(f => f.is_image);
+                else if (type === 'model') filtered = filtered.filter(f => f.is_model);
+                const sort = sortBy.value;
+                if (sort === 'name') filtered.sort((a, b) => a.name.localeCompare(b.name));
+                else if (sort === 'size') filtered.sort((a, b) => (b.size || 0) - (a.size || 0));
+                renderFiles(filtered);
+            };
+            searchInput.addEventListener('input', applyFilters);
+            fileType.addEventListener('change', applyFilters);
+            sortBy.addEventListener('change', applyFilters);
+        }
+
+        document.getElementById('selectAllBtn').addEventListener('click', () => {
+            document.querySelectorAll('.file-card').forEach(card => {
+                const filename = card.dataset.filename;
+                if (!selectedFiles.has(filename)) {
+                    selectedFiles.add(filename);
+                    card.classList.add('selected');
+                    card.querySelector('.file-checkbox').checked = true;
+                }
+            });
+            updateFileStats();
+        });
+
+        document.getElementById('deselectAllBtn').addEventListener('click', () => {
+            selectedFiles.clear();
+            document.querySelectorAll('.file-card').forEach(card => {
+                card.classList.remove('selected');
+                card.querySelector('.file-checkbox').checked = false;
+            });
+            updateFileStats();
+        });
+
+        document.getElementById('downloadSelectedBtn').addEventListener('click', async () => {
+            if (isDownloading) { showAlert('A download is already in progress', 'info'); return; }
+            if (selectedFiles.size === 0) { showAlert('Please select files to download', 'error'); return; }
+            await startDownload(false);
+        });
+
+        document.getElementById('downloadZipBtn').addEventListener('click', async () => {
+            if (isDownloading) { showAlert('A download is already in progress', 'info'); return; }
+            if (selectedFiles.size === 0) { showAlert('Please select files to download', 'error'); return; }
+            await startDownload(true);
+        });
+
+        async function startDownload(createZip) {
+            try {
+                isDownloading = true;
+                document.getElementById('downloadSelectedBtn').disabled = true;
+                document.getElementById('downloadZipBtn').disabled = true;
+                showDownloadProgress();
+                resetDownloadUI();
+                if (createZip) {
+                    const response = await fetch('/download-zip', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ product_id: currentProductId })
+                    });
+                    if (!response.ok) {
+                        const errorData = await response.json();
+                        throw new Error(errorData.error || 'Failed to create ZIP file');
+                    }
+                    const blob = await response.blob();
+                    const url = window.URL.createObjectURL(blob);
+                    const link = document.createElement('a');
+                    link.href = url;
+                    link.download = `${currentProductId}_files.zip`;
+                    document.body.appendChild(link);
+                    link.click();
+                    document.body.removeChild(link);
+                    window.URL.revokeObjectURL(url);
+                    showAlert('ZIP download started!', 'success');
+                    hideDownloadProgress();
+                    isDownloading = false;
+                    document.getElementById('downloadSelectedBtn').disabled = false;
+                    document.getElementById('downloadZipBtn').disabled = false;
+                    return;
+                }
+                const response = await fetch('/download', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        product_id: currentProductId,
+                        selected_files: Array.from(selectedFiles),
+                        session_id: currentSessionId
+                    })
+                });
+                const data = await response.json();
+                if (data.error) throw new Error(data.error);
+                document.getElementById('totalFiles').textContent = data.total_files || selectedFiles.size;
+                if (data.total_size) document.getElementById('totalSize').textContent = data.total_size;
+                if (downloadCheckInterval) clearInterval(downloadCheckInterval);
+                downloadCheckInterval = setInterval(() => checkDownloadProgress(data.download_session_id, createZip), 500);
+            } catch (error) {
+                showAlert(error.message, 'error');
+                hideDownloadProgress();
+                isDownloading = false;
+                document.getElementById('downloadSelectedBtn').disabled = false;
+                document.getElementById('downloadZipBtn').disabled = false;
+            }
+        }
+
+        async function checkDownloadProgress(downloadSessionId, createZip) {
+            try {
+                const response = await fetch(`/download-progress/${downloadSessionId}`);
+                const progress = await response.json();
+                if (progress.status === 'complete' || progress.status === 'partial') {
+                    clearInterval(downloadCheckInterval);
+                    const downloadFill = document.getElementById('downloadFill');
+                    downloadFill.style.width = '100%';
+                    downloadFill.textContent = '100%';
+                    document.getElementById('downloadCompleteMessage').style.display = 'block';
+                    // Selected files have already been saved by the server to
+                    // downloads/<product_id>. Do not trigger a second browser
+                    // download of every file, which creates duplicate copies
+                    // in the user's Downloads folder.
+                    const message = progress.failed_files && progress.failed_files.length > 0
+                        ? `Download completed with ${progress.failed_files.length} failed files`
+                        : 'Download completed successfully!';
+                    showAlert(message, progress.failed_files && progress.failed_files.length > 0 ? 'warning' : 'success');
+                    setTimeout(() => {
+                        hideDownloadProgress();
+                        isDownloading = false;
+                        document.getElementById('downloadSelectedBtn').disabled = false;
+                        document.getElementById('downloadZipBtn').disabled = false;
+                    }, 3000);
+                } else if (progress.status === 'error') {
+                    clearInterval(downloadCheckInterval);
+                    showAlert(progress.error || 'Download failed', 'error');
+                    hideDownloadProgress();
+                    isDownloading = false;
+                    document.getElementById('downloadSelectedBtn').disabled = false;
+                    document.getElementById('downloadZipBtn').disabled = false;
+                } else {
+                    updateDownloadUI(progress);
+                }
+            } catch (error) { console.error('Progress check failed:', error); }
+        }
+
+        async function downloadIndividualFiles() {
+            const filesToDownload = Array.from(selectedFiles);
+            let successCount = 0, failCount = 0;
+            for (let i = 0; i < filesToDownload.length; i++) {
+                const filename = filesToDownload[i];
+                try {
+                    const testResponse = await fetch(`/download-file/${currentProductId}/${encodeURIComponent(filename)}`, { method: 'HEAD' });
+                    if (!testResponse.ok) {
+                        console.error(`File not found on server: ${filename} (Status: ${testResponse.status})`);
+                        failCount++;
+                        showAlert(`File not found: ${filename}`, 'error');
+                        continue;
+                    }
+                    const link = document.createElement('a');
+                    link.href = `/download-file/${currentProductId}/${encodeURIComponent(filename)}`;
+                    link.download = filename;
+                    link.style.display = 'none';
+                    document.body.appendChild(link);
+                    link.click();
+                    document.body.removeChild(link);
+                    successCount++;
+                    if (i < filesToDownload.length - 1) await new Promise(resolve => setTimeout(resolve, 500));
+                } catch (error) {
+                    console.error(`Failed to download ${filename}:`, error);
+                    failCount++;
+                }
+            }
+            if (failCount > 0) showAlert(`Downloaded ${successCount} files, ${failCount} failed. Check console for details.`, 'warning');
+            else showAlert(`Successfully downloaded ${successCount} files!`, 'success');
+        }
+
+        function updateDownloadUI(progress) {
+            const percent = Math.round(progress.progress || 0);
+            const downloadFill = document.getElementById('downloadFill');
+            downloadFill.style.width = `${percent}%`;
+            downloadFill.textContent = `${percent}%`;
+            if (progress.speed_formatted) {
+                const speedElement = document.getElementById('downloadSpeed');
+                speedElement.textContent = progress.speed_formatted;
+                if (progress.speed > 1024*1024) speedElement.style.color = '#28a745';
+                else if (progress.speed > 1024*100) speedElement.style.color = '#ffc107';
+                else if (progress.speed > 0) speedElement.style.color = '#dc3545';
+            }
+            if (progress.eta_formatted) document.getElementById('downloadETA').textContent = progress.eta_formatted;
+            else if (progress.eta) document.getElementById('downloadETA').textContent = formatTime(progress.eta);
+            if (progress.downloaded_size !== undefined) {
+                const downloadedFormatted = formatBytes(progress.downloaded_size);
+                document.getElementById('downloadedSize').textContent = downloadedFormatted;
+            }
+            const completed = progress.completed_files || 0, total = progress.total_files || 0;
+            document.getElementById('fileProgress').textContent = `${completed}/${total}`;
+            if (progress.current_file) {
+                document.getElementById('currentFileName').textContent = progress.current_file;
+                const filePercent = Math.round(progress.current_file_progress || 0);
+                document.getElementById('currentFileProgressFill').style.width = `${filePercent}%`;
+                document.getElementById('currentFilePercent').textContent = `${filePercent}%`;
+            }
+        }
+
+        function resetDownloadUI() {
+            document.getElementById('downloadFill').style.width = '0%';
+            document.getElementById('downloadFill').textContent = '0%';
+            document.getElementById('downloadSpeed').textContent = '0 B/s';
+            document.getElementById('downloadSpeed').style.color = '';
+            document.getElementById('downloadETA').textContent = 'Calculating...';
+            document.getElementById('downloadedSize').textContent = '0 MB';
+            document.getElementById('fileProgress').textContent = '0/0';
+            document.getElementById('currentFileName').textContent = 'Starting download...';
+            document.getElementById('currentFileProgressFill').style.width = '0%';
+            document.getElementById('currentFilePercent').textContent = '0%';
+            document.getElementById('downloadCompleteMessage').style.display = 'none';
+        }
+
+        function formatBytes(bytes) {
+            if (bytes === 0) return '0 B';
+            const k = 1024, sizes = ['B','KB','MB','GB','TB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+        }
+
+        function formatTime(seconds) {
+            if (seconds < 0) return 'calculating...';
+            if (seconds < 60) return `${Math.round(seconds)}s`;
+            if (seconds < 3600) { const m = Math.floor(seconds/60), s = Math.round(seconds%60); return `${m}m ${s}s`; }
+            const h = Math.floor(seconds/3600), m = Math.floor((seconds%3600)/60);
+            return `${h}h ${m}m`;
+        }
+
+        function showProgressSection() { document.getElementById('progressSection').style.display = 'block'; }
+        function hideProgressSection() { setTimeout(() => { document.getElementById('progressSection').style.display = 'none'; }, 1000); }
+        function updateProgress(percent, message) {
+            const progressBar = document.getElementById('progressBar');
+            progressBar.style.width = `${percent}%`;
+            progressBar.textContent = `${Math.round(percent)}%`;
+            document.getElementById('statusMessage').textContent = message;
+        }
+        function showDownloadProgress() {
+            document.getElementById('downloadProgress').style.display = 'block';
+            document.getElementById('downloadProgress').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+        function hideDownloadProgress() { setTimeout(() => { document.getElementById('downloadProgress').style.display = 'none'; }, 1000); }
+
+        function showAlert(message, type='info') {
+            document.querySelectorAll('.alert').forEach(a => a.remove());
+            const alertDiv = document.createElement('div');
+            alertDiv.className = `alert alert-${type}`;
+            const textSpan = document.createElement('span');
+            textSpan.textContent = message;
+            alertDiv.appendChild(textSpan);
+            const closeBtn = document.createElement('button');
+            closeBtn.className = 'alert-close';
+            closeBtn.innerHTML = '×';
+            closeBtn.onclick = () => alertDiv.remove();
+            alertDiv.appendChild(closeBtn);
+            const container = document.querySelector('.container');
+            container.insertBefore(alertDiv, container.firstChild);
+            setTimeout(() => {
+                if (alertDiv.parentNode) {
+                    alertDiv.style.animation = 'slideDown 0.3s ease-out reverse';
+                    setTimeout(() => alertDiv.remove(), 300);
+                }
+            }, 10000);
+        }
+
+        productIdInput.addEventListener('keypress', (e) => { if (e.key === 'Enter') searchBtn.click(); });
+
+        async function loadPreferences() {
+            try {
+                const response = await fetch('/preferences');
+                const prefs = await response.json();
+                if (prefs.sort_files_by) document.getElementById('sortBy').value = prefs.sort_files_by;
+            } catch (error) { console.error('Failed to load preferences:', error); }
+        }
+        loadPreferences();
+
+        // ========== CATALOG & REVISIONS LOGIC ==========
+        let catalogCurrentPage = 0;
+        const catalogPageSize = 20;
+        let catalogTotal = 0;
+        let catalogCurrentProductId = null;
+
+        async function loadCatalogStats() {
+            try {
+                const response = await fetch('/api/catalog/stats');
+                const stats = await response.json();
+                const container = document.getElementById('catalogStats');
+                container.innerHTML = `
+                    <div class="stat-card"><div class="stat-label">Total Products</div><div class="stat-value">${stats.total_products}</div></div>
+                    <div class="stat-card"><div class="stat-label">Total Revisions</div><div class="stat-value">${stats.total_revisions}</div></div>
+                    <div class="stat-card"><div class="stat-label">Total Files</div><div class="stat-value">${stats.total_files}</div></div>
+                    <div class="stat-card"><div class="stat-label">Total Size</div><div class="stat-value">${formatBytes(stats.total_size)}</div></div>
+                `;
+            } catch (e) { console.error('Stats error:', e); }
+        }
+
+        async function loadCatalogProducts(search = '', page = 0) {
+            try {
+                const offset = page * catalogPageSize;
+                const url = `/api/catalog/products?search=${encodeURIComponent(search)}&limit=${catalogPageSize}&offset=${offset}`;
+                const response = await fetch(url);
+                const data = await response.json();
+                catalogTotal = data.total;
+                const tbody = document.getElementById('catalogTableBody');
+                if (data.products.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; padding:20px;">No products found</td></tr>';
+                } else {
+                    tbody.innerHTML = data.products.map(p => `
+                        <tr>
+                            <td><code>${p.product_id}</code></td>
+                            <td>${p.product_name}</td>
+                            <td>${new Date(p.last_extraction).toLocaleDateString()}</td>
+                            <td style="text-align:center;">
+                                <button class="btn btn-primary btn-sm view-revisions-btn" data-id="${p.product_id}">View Revisions</button>
+                            </td>
+                            <td style="text-align:right;">${p.file_count || 0}</td>
+                            <td style="text-align:center;">
+                                <button class="btn btn-success btn-sm download-zip-btn" data-id="${p.product_id}">📦 ZIP</button>
+                            </td>
+                        </tr>
+                    `).join('');
+                }
+                document.getElementById('catalogPageInfo').textContent = `Showing ${offset+1} - ${Math.min(offset+catalogPageSize, catalogTotal)} of ${catalogTotal}`;
+                document.getElementById('catalogPrevBtn').disabled = page === 0;
+                document.getElementById('catalogNextBtn').disabled = (offset + catalogPageSize) >= catalogTotal;
+                catalogCurrentPage = page;
+            } catch (e) { console.error('Catalog load error:', e); }
+        }
+
+        async function viewProductRevisions(productId) {
+            catalogCurrentProductId = productId;
+            try {
+                const response = await fetch(`/api/product/${productId}/revisions`);
+                const data = await response.json();
+                const detailDiv = document.getElementById('catalogProductDetail');
+                detailDiv.style.display = 'block';
+                document.getElementById('detailProductTitle').textContent = `Product ${productId} - Revision History`;
+
+                const select = document.getElementById('detailRevisionSelect');
+                select.innerHTML = '<option value="">Select revision</option>';
+                const compareSelect = document.getElementById('detailCompareSelect');
+                compareSelect.innerHTML = '<option value="">Compare with...</option>';
+
+                if (data.revisions.length === 0) {
+                    select.innerHTML = '<option value="">No revisions found</option>';
+                    document.getElementById('detailFilesGrid').innerHTML = '<div class="empty-state"><div class="icon">📭</div><h3>No revisions</h3></div>';
+                    return;
+                }
+
+                data.revisions.forEach(r => {
+                    const opt = document.createElement('option');
+                    opt.value = r.revision;
+                    opt.textContent = `Rev ${r.revision} (${new Date(r.extraction_date).toLocaleDateString()}, ${r.file_count} files, ${formatBytes(r.total_size)})`;
+                    select.appendChild(opt);
+                    // Compare dropdown
+                    const opt2 = document.createElement('option');
+                    opt2.value = r.revision;
+                    opt2.textContent = `Rev ${r.revision}`;
+                    compareSelect.appendChild(opt2);
+                });
+
+                // Reset compare UI
+                document.getElementById('detailCompareSelect').style.display = 'none';
+                document.getElementById('detailCompareBtn').style.display = 'none';
+                document.getElementById('diffResult').style.display = 'none';
+
+                // Auto-select first revision
+                if (data.revisions.length > 0) {
+                    select.value = data.revisions[0].revision;
+                    loadRevisionFiles(productId, data.revisions[0].revision);
+                }
+            } catch (e) { console.error('Revisions error:', e); }
+        }
+
+        async function loadRevisionFiles(productId, revision) {
+            try {
+                const response = await fetch(`/api/product/${productId}/revision/${revision}/files`);
+                const data = await response.json();
+                renderDetailFiles(data.files);
+                // Show compare dropdown after loading
+                document.getElementById('detailCompareSelect').style.display = 'inline-block';
+                document.getElementById('detailCompareBtn').style.display = 'inline-block';
+                document.getElementById('diffResult').style.display = 'none';
+            } catch (e) { console.error('Files error:', e); }
+        }
+
+        function renderDetailFiles(files) {
+            const grid = document.getElementById('detailFilesGrid');
+            if (files.length === 0) {
+                grid.innerHTML = '<div class="empty-state"><div class="icon">📭</div><h3>No files in this revision</h3></div>';
+                return;
+            }
+            grid.innerHTML = files.map(f => `
+                <div class="file-card">
+                    <div class="file-icon">${f.file_type === 'texture' ? '🖼️' : (f.file_type === 'mesh' ? '🎨' : '📄')}</div>
+                    <div class="file-name" title="${f.filename}">${f.filename.substring(0, 30)}${f.filename.length > 30 ? '...' : ''}</div>
+                    <div class="file-info">${formatBytes(f.size)} (${f.file_type})</div>
+                    <div class="file-actions">
+                        <button class="btn btn-primary btn-sm download-file-btn" data-product="${f.product_id}" data-file="${f.filename}">⬇️ Download</button>
+                    </div>
+                </div>
+            `).join('');
+            document.querySelectorAll('.download-file-btn').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const product = this.dataset.product;
+                    const file = this.dataset.file;
+                    window.open(`/download-file/${product}/${encodeURIComponent(file)}`, '_blank');
+                });
+            });
+        }
+
+        async function compareRevisions(productId, rev1, rev2) {
+            try {
+                const response = await fetch(`/api/product/${productId}/diff/${rev1}/${rev2}`);
+                const data = await response.json();
+                const diffDiv = document.getElementById('diffResult');
+                diffDiv.style.display = 'block';
+                document.getElementById('diffTitle').textContent = `📊 Comparison: Rev ${rev1} → Rev ${rev2}`;
+                document.getElementById('diffContent').innerHTML = `
+                    <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:15px; margin:15px 0;">
+                        <div class="stat-card"><div class="stat-label diff-added">Added</div><div class="stat-value">${data.added_count}</div></div>
+                        <div class="stat-card"><div class="stat-label diff-removed">Removed</div><div class="stat-value">${data.removed_count}</div></div>
+                        <div class="stat-card"><div class="stat-label diff-common">Unchanged</div><div class="stat-value">${data.common_count}</div></div>
+                    </div>
+                    <details>
+                        <summary>View details</summary>
+                        <p><strong>Added (${data.added_count}):</strong> ${data.added.join(', ') || 'None'}</p>
+                        <p><strong>Removed (${data.removed_count}):</strong> ${data.removed.join(', ') || 'None'}</p>
+                        <p><strong>Unchanged (${data.common_count}):</strong> ${data.common.slice(0, 20).join(', ')}${data.common.length > 20 ? ` ... and ${data.common.length - 20} more` : ''}</p>
+                    </details>
+                `;
+                diffDiv.scrollIntoView({ behavior: 'smooth' });
+            } catch (e) {
+                showAlert('Error comparing revisions: ' + e.message, 'error');
+            }
+        }
+
+        // Catalog event listeners
+        document.getElementById('catalogSearchBtn').addEventListener('click', function() {
+            const search = document.getElementById('catalogSearch').value.trim();
+            loadCatalogProducts(search, 0);
+        });
+        document.getElementById('catalogSearch').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') document.getElementById('catalogSearchBtn').click();
+        });
+        document.getElementById('catalogRefreshBtn').addEventListener('click', function() {
+            loadCatalogStats();
+            loadCatalogProducts(document.getElementById('catalogSearch').value.trim(), catalogCurrentPage);
+        });
+        document.getElementById('catalogPrevBtn').addEventListener('click', function() {
+            if (catalogCurrentPage > 0) {
+                loadCatalogProducts(document.getElementById('catalogSearch').value.trim(), catalogCurrentPage - 1);
+            }
+        });
+        document.getElementById('catalogNextBtn').addEventListener('click', function() {
+            const offset = (catalogCurrentPage + 1) * catalogPageSize;
+            if (offset < catalogTotal) {
+                loadCatalogProducts(document.getElementById('catalogSearch').value.trim(), catalogCurrentPage + 1);
+            }
+        });
+
+        document.addEventListener('click', function(e) {
+            if (e.target.classList.contains('view-revisions-btn')) {
+                const id = e.target.dataset.id;
+                viewProductRevisions(id);
+            }
+            if (e.target.classList.contains('download-zip-btn')) {
+                const id = e.target.dataset.id;
+                fetch('/download-zip', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ product_id: id })
+                })
+                .then(res => {
+                    if (!res.ok) throw new Error('ZIP download failed');
+                    return res.blob();
+                })
+                .then(blob => {
+                    const url = window.URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = `${id}_files.zip`;
+                    document.body.appendChild(a);
+                    a.click();
+                    document.body.removeChild(a);
+                    window.URL.revokeObjectURL(url);
+                })
+                .catch(err => showAlert('ZIP download failed: ' + err.message, 'error'));
+            }
+        });
+
+        // Revision selection
+        document.getElementById('detailRevisionSelect').addEventListener('change', function() {
+            const rev = this.value;
+            if (!rev || !catalogCurrentProductId) return;
+            loadRevisionFiles(catalogCurrentProductId, parseInt(rev));
+        });
+
+        // Compare button
+        document.getElementById('detailCompareBtn').addEventListener('click', function() {
+            const rev1 = document.getElementById('detailRevisionSelect').value;
+            const rev2 = document.getElementById('detailCompareSelect').value;
+            if (!rev1 || !rev2) { showAlert('Select two revisions to compare', 'warning'); return; }
+            if (rev1 === rev2) { showAlert('Select two different revisions', 'warning'); return; }
+            compareRevisions(catalogCurrentProductId, parseInt(rev1), parseInt(rev2));
+        });
+
+        document.getElementById('detailClose').addEventListener('click', function() {
+            document.getElementById('catalogProductDetail').style.display = 'none';
+            catalogCurrentProductId = null;
+        });
+
+        document.getElementById('detailDownloadZip').addEventListener('click', function() {
+            if (catalogCurrentProductId) {
+                const id = catalogCurrentProductId;
+                const rev = document.getElementById('detailRevisionSelect').value;
+                const body = { product_id: id };
+                if (rev) body.revision = parseInt(rev);
+                fetch('/download-zip', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(body)
+                })
+                .then(res => {
+                    if (!res.ok) throw new Error('ZIP download failed');
+                    return res.blob();
+                })
+                .then(blob => {
+                    const url = window.URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = rev ? `${id}_rev${rev}.zip` : `${id}_files.zip`;
+                    document.body.appendChild(a);
+                    a.click();
+                    document.body.removeChild(a);
+                    window.URL.revokeObjectURL(url);
+                })
+                .catch(err => showAlert('ZIP download failed: ' + err.message, 'error'));
+            }
+        });
+
+        // ========== CONVERTER LOGIC ==========
+        const dropZone = document.getElementById('dropZone');
+        const fileInput = document.getElementById('xmfFile');
+        const convertBtn = document.getElementById('convertBtn');
+        const convertStatus = document.getElementById('convertStatus');
+        const convertBar = document.getElementById('convertBar');
+        const convertProgress = document.getElementById('convertProgress');
+        const convertResult = document.getElementById('convertResult');
+
+        dropZone.addEventListener('click', () => fileInput.click());
+        dropZone.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            dropZone.classList.add('drag-over');
+        });
+        dropZone.addEventListener('dragleave', () => {
+            dropZone.classList.remove('drag-over');
+        });
+        dropZone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            dropZone.classList.remove('drag-over');
+            if (e.dataTransfer.files.length) {
+                fileInput.files = e.dataTransfer.files;
+                convertStatus.textContent = `📎 ${fileInput.files[0].name}`;
+            }
+        });
+        fileInput.addEventListener('change', () => {
+            if (fileInput.files.length) {
+                convertStatus.textContent = `📎 ${fileInput.files[0].name}`;
+            }
+        });
+
+        convertBtn.addEventListener('click', async function() {
+            if (!fileInput.files.length) {
+                showAlert('Please select an .xmf file', 'error');
+                return;
+            }
+            const file = fileInput.files[0];
+            if (!file.name.toLowerCase().endsWith('.xmf')) {
+                showAlert('File must be .xmf', 'error');
+                return;
+            }
+            const formData = new FormData();
+            formData.append('file', file);
+            convertProgress.style.display = 'block';
+            convertBar.style.width = '0%';
+            convertBar.textContent = '0%';
+            convertStatus.textContent = '⏳ Converting...';
+            convertResult.innerHTML = '';
+            this.disabled = true;
+            try {
+                const response = await fetch('/convert', {
+                    method: 'POST',
+                    body: formData
+                });
+                if (!response.ok) {
+                    const err = await response.json();
+                    throw new Error(err.error || 'Conversion failed');
+                }
+                const blob = await response.blob();
+                const url = window.URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = file.name.replace('.xmf', '.fbx');
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                window.URL.revokeObjectURL(url);
+                convertBar.style.width = '100%';
+                convertBar.textContent = '100%';
+                convertStatus.textContent = '✅ Conversion complete!';
+                convertResult.innerHTML = '<div class="alert alert-success">Download started!</div>';
+            } catch (error) {
+                convertStatus.textContent = '❌ Error: ' + error.message;
+                convertResult.innerHTML = `<div class="alert alert-error">${error.message}</div>`;
+            } finally {
+                this.disabled = false;
+                setTimeout(() => {
+                    convertProgress.style.display = 'none';
+                    convertBar.style.width = '0%';
+                    convertBar.textContent = '0%';
+                }, 5000);
+            }
+        });
+    </script>
+</body>
+</html>
